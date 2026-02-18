@@ -74,17 +74,18 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Rutas protegidas
-  const isProtectedRoute = request.nextUrl.pathname.startsWith('/dashboard')
-  const isAuthRoute = request.nextUrl.pathname.startsWith('/login') ||
-                      request.nextUrl.pathname.startsWith('/signup')
+  // Rutas de auth (publicas)
+  const authRoutes = ['/login', '/signup', '/forgot-password', '/update-password', '/check-email']
+  const isAuthRoute = authRoutes.some(route => request.nextUrl.pathname.startsWith(route))
 
-  if (isProtectedRoute && !user) {
+  // Si no esta autenticado y NO esta en ruta de auth, redirigir a login
+  if (!user && !isAuthRoute) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  if (isAuthRoute && user) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  // Si esta autenticado y esta en ruta de auth, redirigir a home
+  if (user && isAuthRoute) {
+    return NextResponse.redirect(new URL('/', request.url))
   }
 
   return supabaseResponse
@@ -138,7 +139,7 @@ export async function login(formData: FormData) {
   }
 
   revalidatePath('/', 'layout')
-  redirect('/dashboard')
+  redirect('/')
 }
 
 export async function signup(formData: FormData) {
@@ -190,7 +191,7 @@ export async function updatePassword(formData: FormData) {
   }
 
   revalidatePath('/', 'layout')
-  redirect('/dashboard')
+  redirect('/')
 }
 
 export async function updateProfile(formData: FormData) {
@@ -747,8 +748,9 @@ Incluye:
 - Password Reset completo
 - Tabla profiles (creada vía MCP)
 - Hook useAuth() con user + profile
-- Rutas protegidas (/dashboard)
+- Rutas protegidas (configurable en proxy.ts)
 - Action updateProfile() para editar perfil
+- Post-login redirige a / (root, flexible para cualquier app)
 
 Solo falta configurar credenciales:
 
